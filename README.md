@@ -78,3 +78,16 @@ Variables: `dbt run --vars '{active_window_days: 30}'`.
 ## Expected results (the data is dirty on purpose)
 - Relationship tests on orphan customers, order lines, payments and missing dates.
 - audit_data_quality shows Fail for raw duplicates and for columns with blanks. Staging duplicate checks should show Pass.
+
+## Architecture can also be MEDALLION 
+- Following would then be my classification 
+1. Source.yml remains in root folder of models .
+2. Stg -> Bronze
+3. Int + marts -> Silver 
+4. KPI's -> Gold 
+
+Now this is again relative to architecture preferred by Developer.
+
+
+
+
