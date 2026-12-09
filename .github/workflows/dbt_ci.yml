@@ -1,0 +1,33 @@
+# CI/CD concept: every pull request builds and tests the project in a separate CI database.
+# Add the SNOWFLAKE_* values as GitHub repository secrets and copy profiles.yml.example
+# (the ci target) into the runner as ~/.dbt/profiles.yml (or keep a profiles file in the repo
+# that only reads env_var values).
+name: dbt CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  dbt-build:
+    runs-on: ubuntu-latest
+    env:
+      SNOWFLAKE_ACCOUNT:   ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER:      ${{ secrets.SNOWFLAKE_USER }}
+      SNOWFLAKE_PASSWORD:  ${{ secrets.SNOWFLAKE_PASSWORD }}
+      SNOWFLAKE_ROLE:      ${{ secrets.SNOWFLAKE_ROLE }}
+      SNOWFLAKE_WAREHOUSE: ${{ secrets.SNOWFLAKE_WAREHOUSE }}
+      DBT_PROFILES_DIR: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install dbt-snowflake
+      - run: cp profiles.yml.example profiles.yml
+      - run: dbt deps
+      - run: dbt seed --target ci
+      - run: dbt build --target ci      # models + tests + snapshots in dependency order
+      - run: dbt docs generate --target ci

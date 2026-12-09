@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: audit_data_quality
+    description: "Task 10. Data quality audit: one row per check with a Pass or Fail status. Covers null checks, duplicate checks (raw and staging) and referential integrity. Fails on raw duplicates and dirty columns are expected for this dataset."
+    columns:
+      - name: audit_check
+        description: "Check type: Null Check, Duplicate Check or Referential Integrity."
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Null Check', 'Duplicate Check', 'Referential Integrity']
+      - name: layer
+        description: "Layer checked: raw or staging."
+      - name: table_name
+        description: "Table or model checked."
+      - name: rule_description
+        description: "What the check looks for."
+      - name: failed_records
+        description: "Number of records that break the rule."
+      - name: total_records
+        description: "Number of records checked."
+      - name: failed_pct
+        description: "failed_records as a percentage of total_records."
+      - name: status
+        description: "Pass when failed_pct is not above the audit_fail_threshold_pct variable, otherwise Fail."
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Pass', 'Fail']
+      - name: checked_at
+        description: "When the audit ran."

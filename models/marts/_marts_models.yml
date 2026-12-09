@@ -1,0 +1,417 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: "Customer dimension. One row per customer with order metrics and a value segment."
+    columns:
+      - name: customer_key
+        description: "Surrogate key (MD5 of customer_id)."
+        tests: [unique, not_null]
+      - name: customer_id
+        description: "Natural key of the customer."
+        tests: [unique, not_null]
+      - name: first_name
+        description: "First name."
+      - name: last_name
+        description: "Last name."
+      - name: full_name
+        description: "First and last name joined."
+      - name: email
+        description: "Lower-cased email."
+      - name: is_valid_email
+        description: "TRUE when the email looks valid."
+      - name: signup_date
+        description: "Date the customer signed up."
+      - name: city
+        description: "Standardised city."
+      - name: state
+        description: "Full state name."
+      - name: total_orders
+        description: "All orders placed, any status."
+      - name: completed_orders
+        description: "Completed orders."
+      - name: first_order_date
+        description: "Earliest order date."
+      - name: last_order_date
+        description: "Latest order date, any status."
+      - name: last_completed_order_date
+        description: "Latest Completed order date."
+      - name: lifetime_value
+        description: "Total revenue from Completed orders. Zero when the customer has none."
+      - name: avg_order_value
+        description: "lifetime_value divided by completed orders."
+      - name: customer_segment
+        description: "Segment from the customer_segments seed: No purchases, Low, Medium or High."
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['No purchases', 'Low', 'Medium', 'High']
+
+  - name: dim_products
+    description: "Product dimension. One row per product."
+    columns:
+      - name: product_key
+        description: "Surrogate key (MD5 of product_id)."
+        tests: [unique, not_null]
+      - name: product_id
+        description: "Natural key of the product."
+        tests: [unique, not_null]
+      - name: product_name
+        description: "Product name."
+      - name: category
+        description: "Product category."
+      - name: current_price
+        description: "Catalogue price."
+
+  - name: dim_date
+    description: "Calendar dimension. One row per day, range set by the dim_date_start and dim_date_days variables."
+    columns:
+      - name: date_key
+        description: "Integer date in YYYYMMDD form."
+        tests: [unique, not_null]
+      - name: date_day
+        description: "The calendar date."
+      - name: calendar_year
+        description: "Year number."
+      - name: calendar_quarter
+        description: "Quarter number (1 to 4)."
+      - name: calendar_month
+        description: "Month number (1 to 12)."
+      - name: month_name
+        description: "Short month name."
+      - name: year_month
+        description: "Year and month as YYYY-MM."
+      - name: day_of_month
+        description: "Day number in the month."
+      - name: week_of_year
+        description: "Week number in the year."
+      - name: day_name
+        description: "Short day name."
+      - name: is_weekend
+        description: "TRUE for Saturday and Sunday."
+
+  - name: fct_orders
+    description: "Order fact. One row per order, with revenue, payment info and data-quality flags."
+    columns:
+      - name: order_key
+        description: "Surrogate key (MD5 of order_id)."
+        tests: [unique, not_null]
+      - name: order_id
+        description: "Natural key of the order."
+        tests: [unique, not_null]
+      - name: customer_key
+        description: "Foreign key to dim_customers. NULL when the order has no customer."
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+              config:
+                severity: warn
+      - name: date_key
+        description: "Foreign key to dim_date. NULL when the order date is missing."
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+              config:
+                severity: warn
+      - name: customer_id
+        description: "Customer who placed the order."
+      - name: order_date
+        description: "Date the order was placed."
+      - name: status
+        description: "Standardised order status."
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Completed', 'Returned', 'Cancelled', 'Unknown']
+      - name: order_total
+        description: "Sum of valid line totals."
+      - name: recognized_revenue
+        description: "order_total for Completed orders, otherwise 0."
+      - name: total_units
+        description: "Units on valid lines."
+      - name: payment_method
+        description: "Payment method of the earliest payment."
+      - name: paid_amount
+        description: "Total paid. Negative means refund."
+      - name: payment_status
+        description: "NO_PAYMENT, AMOUNT_MISSING, MATCHED, REFUNDED or MISMATCH."
+      - name: is_orphan_customer
+        description: "TRUE when the customer does not exist."
+      - name: is_missing_customer
+        description: "TRUE when the order has no customer_id."
+      - name: is_order_before_signup
+        description: "TRUE when ordered before the customer signed up."
+      - name: is_payment_before_order
+        description: "TRUE when paid before the order date."
+
+  - name: fct_sales
+    description: "Sales fact at order-line grain. Links to dim_customers, dim_products and dim_date (star schema)."
+    columns:
+      - name: sales_key
+        description: "Surrogate key (MD5 of order_item_id)."
+        tests: [unique, not_null]
+      - name: order_item_id
+        description: "Natural key of the order line."
+        tests: [unique, not_null]
+      - name: order_id
+        description: "Order the line belongs to."
+      - name: customer_key
+        description: "Foreign key to dim_customers. NULL when the customer is missing."
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+              config:
+                severity: warn
+      - name: product_key
+        description: "Foreign key to dim_products."
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_key
+      - name: date_key
+        description: "Foreign key to dim_date. NULL when the order date is missing."
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+              config:
+                severity: warn
+      - name: customer_id
+        description: "Customer who placed the order."
+      - name: product_id
+        description: "Product sold."
+      - name: product_category
+        description: "Product category."
+      - name: order_date
+        description: "Date the order was placed."
+      - name: status
+        description: "Standardised order status."
+      - name: quantity
+        description: "Units sold (always 1 or more)."
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: unit_price
+        description: "Unit price used for the line."
+      - name: line_amount
+        description: "quantity multiplied by unit_price."
+      - name: order_amount
+        description: "Total of all valid lines on the order."
+
+  - name: fct_sales_incremental
+    description: "Task 6. Incremental copy of fct_sales. Only new rows are merged on each run."
+    columns:
+      - name: sales_key
+        description: "Surrogate key and merge key."
+        tests: [unique, not_null]
+      - name: order_item_id
+        description: "Natural key of the order line."
+      - name: order_id
+        description: "Order the line belongs to."
+      - name: customer_key
+        description: "Foreign key to dim_customers."
+      - name: product_key
+        description: "Foreign key to dim_products."
+      - name: date_key
+        description: "Foreign key to dim_date."
+      - name: customer_id
+        description: "Customer who placed the order."
+      - name: product_id
+        description: "Product sold."
+      - name: product_category
+        description: "Product category."
+      - name: order_date
+        description: "Date the order was placed."
+      - name: status
+        description: "Standardised order status."
+      - name: quantity
+        description: "Units sold."
+      - name: unit_price
+        description: "Unit price used for the line."
+      - name: line_amount
+        description: "quantity multiplied by unit_price."
+      - name: order_amount
+        description: "Total of all valid lines on the order."
+      - name: loaded_at
+        description: "When this row was written by dbt."
+
+  - name: mart_daily_sales
+    description: "Daily sales report: orders, revenue, average order value and return rate by order date."
+    columns:
+      - name: order_date
+        description: "Order date."
+        tests: [unique, not_null]
+      - name: total_orders
+        description: "All orders that day."
+      - name: completed_orders
+        description: "Completed orders."
+      - name: returned_orders
+        description: "Returned orders."
+      - name: cancelled_orders
+        description: "Cancelled orders."
+      - name: revenue
+        description: "Recognised revenue (Completed orders)."
+      - name: avg_order_value
+        description: "revenue divided by completed orders."
+      - name: return_rate_pct
+        description: "Returned orders as a percentage of all orders."
+
+  - name: kpi_customers
+    description: "Customer KPIs in one row: total, active and repeat customers, plus average lifetime value."
+    columns:
+      - name: total_customers
+        description: "Number of customers."
+      - name: active_customers
+        description: "Customers with a Completed order in the last active_window_days days of the data."
+      - name: repeat_customers
+        description: "Customers with 2 or more Completed orders."
+      - name: repeat_customer_rate_pct
+        description: "Repeat customers as a percentage of customers with at least one Completed order."
+      - name: avg_customer_lifetime_value
+        description: "Average lifetime value across all customers."
+      - name: data_as_of_date
+        description: "Latest order date in the data, used as the reference date for 'active'."
+
+  - name: kpi_customer_lifetime_value
+    description: "Customer Lifetime Value per customer with at least one Completed order, ranked."
+    columns:
+      - name: customer_id
+        description: "Customer."
+        tests: [unique, not_null]
+      - name: full_name
+        description: "Customer name."
+      - name: city
+        description: "City."
+      - name: state
+        description: "State."
+      - name: customer_segment
+        description: "Value segment."
+      - name: completed_orders
+        description: "Completed orders."
+      - name: avg_order_value
+        description: "Average Completed order value."
+      - name: lifetime_value
+        description: "Total Completed revenue."
+      - name: lifetime_value_display
+        description: "lifetime_value formatted as currency text, for display only."
+      - name: ltv_rank
+        description: "Rank by lifetime value, 1 is highest."
+
+  - name: kpi_sales_summary
+    description: "Sales KPIs in one row: Revenue, Average Order Value, units and return rate."
+    columns:
+      - name: total_revenue
+        description: "Revenue from Completed orders."
+      - name: total_revenue_display
+        description: "total_revenue formatted as currency text."
+      - name: completed_orders
+        description: "Completed orders."
+      - name: average_order_value
+        description: "total_revenue divided by completed orders."
+      - name: units_sold
+        description: "Units on Completed orders."
+      - name: returned_orders
+        description: "Returned orders."
+      - name: cancelled_orders
+        description: "Cancelled orders."
+      - name: return_rate_pct
+        description: "Returned orders as a percentage of all orders."
+
+  - name: kpi_monthly_revenue
+    description: "Monthly Revenue with month-over-month growth."
+    columns:
+      - name: order_month
+        description: "First day of the month."
+        tests: [unique, not_null]
+      - name: completed_orders
+        description: "Completed orders in the month."
+      - name: revenue
+        description: "Revenue in the month."
+      - name: revenue_display
+        description: "Revenue formatted as currency text."
+      - name: average_order_value
+        description: "Revenue divided by completed orders."
+      - name: prev_month_revenue
+        description: "Revenue in the previous month."
+      - name: mom_growth_pct
+        description: "Month-over-month revenue growth in percent. NULL for the first month."
+
+  - name: kpi_product_revenue
+    description: "Product Revenue: units and revenue per product (Completed orders), with ranks."
+    columns:
+      - name: product_id
+        description: "Product."
+        tests: [unique, not_null]
+      - name: product_name
+        description: "Product name."
+      - name: category
+        description: "Product category."
+      - name: units_sold
+        description: "Units sold."
+      - name: revenue
+        description: "Revenue."
+      - name: revenue_display
+        description: "Revenue formatted as currency text."
+      - name: revenue_rank
+        description: "Rank by revenue, 1 is highest."
+      - name: units_rank
+        description: "Rank by units sold, 1 is highest."
+
+  - name: kpi_best_selling_product
+    description: "Best Selling Product: the product(s) with the most units sold. Ties return several rows."
+    columns:
+      - name: product_id
+        description: "Product."
+      - name: product_name
+        description: "Product name."
+      - name: category
+        description: "Product category."
+      - name: units_sold
+        description: "Units sold."
+      - name: revenue
+        description: "Revenue."
+      - name: revenue_display
+        description: "Revenue formatted as currency text."
+
+  - name: kpi_category_revenue
+    description: "Category Revenue and each category's share of total revenue."
+    columns:
+      - name: category
+        description: "Product category."
+        tests: [unique, not_null]
+      - name: units_sold
+        description: "Units sold."
+      - name: revenue
+        description: "Revenue."
+      - name: revenue_display
+        description: "Revenue formatted as currency text."
+      - name: revenue_share_pct
+        description: "Category revenue as a percentage of total revenue."
+
+  - name: kpi_category_growth
+    description: "Category Growth %: month-over-month revenue growth per category."
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [category, order_month]
+    columns:
+      - name: category
+        description: "Product category."
+      - name: order_month
+        description: "First day of the month."
+      - name: revenue
+        description: "Category revenue in the month."
+      - name: prev_month_revenue
+        description: "Category revenue in the previous month."
+      - name: growth_pct
+        description: "Month-over-month growth in percent. NULL for the category's first month."

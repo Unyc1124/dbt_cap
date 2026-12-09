@@ -1,0 +1,132 @@
+version: 2
+
+models:
+  - name: int_order_items_enriched
+    description: "Order lines joined to products and orders, with validation. Every line is kept; invalid lines carry a reject_reason and is_valid = false."
+    columns:
+      - name: order_item_id
+        description: "Primary key of the order line."
+        tests: [unique, not_null]
+      - name: order_id
+        description: "Order the line belongs to."
+      - name: product_id
+        description: "Product sold on the line."
+      - name: product_name
+        description: "Product name from the catalogue."
+      - name: category
+        description: "Product category from the catalogue."
+      - name: quantity
+        description: "Units sold."
+      - name: item_price
+        description: "Unit price recorded on the line."
+      - name: catalog_price
+        description: "Unit price in the product catalogue."
+      - name: effective_price
+        description: "Price used for calculations: the line price, or the catalogue price when the line price is missing."
+      - name: has_price_mismatch
+        description: "TRUE when the line price differs from the catalogue price."
+      - name: reject_reason
+        description: "Why the line is invalid: ORPHAN_ORDER, ORPHAN_PRODUCT, INVALID_QUANTITY or MISSING_PRICE. NULL when valid."
+      - name: line_total
+        description: "quantity multiplied by effective_price."
+      - name: is_valid
+        description: "TRUE when the line has no reject_reason."
+
+  - name: int_order_details
+    description: "Task 3. Orders joined with order_items, products and customers. One row per valid order line, with line_amount, order_amount, customer_name and product_category."
+    columns:
+      - name: order_item_id
+        description: "Primary key of the order line."
+        tests: [unique, not_null]
+      - name: order_id
+        description: "Order the line belongs to."
+      - name: customer_id
+        description: "Customer who placed the order."
+      - name: customer_name
+        description: "Customer first and last name joined together. NULL when the customer is unknown."
+      - name: city
+        description: "Customer city."
+      - name: state
+        description: "Customer state."
+      - name: product_id
+        description: "Product sold on the line."
+      - name: product_name
+        description: "Product name."
+      - name: product_category
+        description: "Product category."
+      - name: order_date
+        description: "Date the order was placed."
+      - name: order_status
+        description: "Standardised order status."
+      - name: quantity
+        description: "Units sold."
+      - name: unit_price
+        description: "Effective unit price used for the line."
+      - name: line_amount
+        description: "quantity multiplied by unit_price."
+      - name: order_amount
+        description: "Total of all valid lines on the same order."
+
+  - name: int_orders_enriched
+    description: "One row per order with customer checks, item totals, revenue and payment comparison. Holds the business rules for revenue."
+    columns:
+      - name: order_id
+        description: "Primary key of the order."
+        tests: [unique, not_null]
+      - name: customer_id
+        description: "Customer who placed the order."
+      - name: order_date
+        description: "Date the order was placed."
+      - name: status
+        description: "Standardised order status."
+      - name: is_missing_customer
+        description: "TRUE when the order has no customer_id."
+      - name: is_orphan_customer
+        description: "TRUE when the customer_id has no matching customer."
+      - name: is_order_before_signup
+        description: "TRUE when the order date is earlier than the customer's signup date."
+      - name: order_total
+        description: "Sum of valid line totals for the order."
+      - name: total_units
+        description: "Sum of quantities on valid lines."
+      - name: valid_line_count
+        description: "Number of valid lines on the order."
+      - name: recognized_revenue
+        description: "order_total for Completed orders, otherwise 0."
+      - name: payment_method
+        description: "Payment method of the earliest payment."
+      - name: paid_amount
+        description: "Total of payments on the order. Negative means refund."
+      - name: payment_count
+        description: "Number of payments on the order."
+      - name: first_payment_date
+        description: "Earliest payment date."
+      - name: is_payment_before_order
+        description: "TRUE when the first payment is dated before the order."
+      - name: payment_status
+        description: "NO_PAYMENT, AMOUNT_MISSING, MATCHED, REFUNDED or MISMATCH, comparing paid_amount to order_total."
+
+  - name: int_customer_orders
+    description: "Task 3. Per-customer order metrics: total_orders, total_spent and avg_order_value. Orphan customers are excluded."
+    columns:
+      - name: customer_id
+        description: "Primary key of the customer."
+        tests: [unique, not_null]
+      - name: total_orders
+        description: "All orders placed, any status."
+      - name: completed_orders
+        description: "Orders with status Completed."
+      - name: returned_orders
+        description: "Orders with status Returned."
+      - name: cancelled_orders
+        description: "Orders with status Cancelled."
+      - name: first_order_date
+        description: "Earliest order date."
+      - name: last_order_date
+        description: "Latest order date, any status."
+      - name: last_completed_order_date
+        description: "Latest date of a Completed order."
+      - name: total_spent
+        description: "Recognised revenue from Completed orders."
+      - name: avg_order_value
+        description: "total_spent divided by completed_orders."

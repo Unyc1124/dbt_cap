@@ -1,0 +1,5 @@
+segment_name,min_lifetime_value
+No purchases,0
+Low,0.01
+Medium,15000
+High,40000

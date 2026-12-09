@@ -1,0 +1,38 @@
+# dbt Core only. Copy to ~/.dbt/profiles.yml (Windows: C:\Users\<you>\.dbt\profiles.yml)
+# and fill in your values. Switch environments with:  dbt build --target prod
+dbt_cap:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: <your_account_identifier>
+      user: <your_user>
+      password: <your_password>
+      role: ACCOUNTADMIN
+      warehouse: SNOWFLAKE_LEARNING_WH
+      database: DBT_CAP
+      schema: PUBLIC          # fallback only; models use STG / INT / MARTS / AUDIT
+      threads: 4
+
+    prod:
+      type: snowflake
+      account: <your_account_identifier>
+      user: <your_user>
+      password: <your_password>
+      role: ACCOUNTADMIN
+      warehouse: SNOWFLAKE_LEARNING_WH
+      database: DBT_CAP       # use a separate database such as DBT_CAP_PROD for a real prod
+      schema: PUBLIC
+      threads: 8
+
+    # used by the GitHub Actions workflow (credentials come from repository secrets)
+    ci:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE') }}"
+      database: DBT_CAP_CI
+      schema: PUBLIC
+      threads: 4

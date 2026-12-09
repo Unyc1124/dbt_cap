@@ -1,0 +1,117 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: "Cleaned customers. One row per customer_id. Names are title-cased, emails lower-cased, signup dates parsed from 5 formats, city and state standardised."
+    columns:
+      - name: customer_id
+        description: "Primary key of the customer."
+        tests: [unique, not_null]
+      - name: first_name
+        description: "Customer first name, trimmed and title-cased."
+      - name: last_name
+        description: "Customer last name, trimmed and title-cased."
+      - name: email
+        description: "Lower-cased email address. NULL when blank in the source."
+      - name: is_valid_email
+        description: "TRUE when the email matches a basic name@domain.tld pattern."
+      - name: signup_date
+        description: "Signup date parsed to DATE. NULL when blank, unparseable or in the future."
+      - name: city
+        description: "Standardised city (for example Bombay becomes Mumbai)."
+      - name: state
+        description: "Full state name (state codes such as MH are expanded)."
+
+  - name: stg_products
+    description: "Cleaned product catalogue. One row per product_id. Price text such as 'Rs. 1,299' is converted to a number."
+    columns:
+      - name: product_id
+        description: "Primary key of the product."
+        tests: [unique, not_null]
+      - name: product_name
+        description: "Product name, trimmed and title-cased."
+      - name: category
+        description: "Product category, title-cased. 'Unknown' when blank."
+      - name: catalog_price
+        description: "Catalogue price as a number. NULL when blank, zero or negative."
+
+  - name: stg_orders
+    description: "Cleaned order headers. One row per order_id. Status values are standardised to Completed, Returned, Cancelled or Unknown."
+    columns:
+      - name: order_id
+        description: "Primary key of the order."
+        tests: [unique, not_null]
+      - name: customer_id
+        description: "Customer who placed the order. Some values have no matching customer (orphans, expected in this dirty dataset)."
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+              config:
+                severity: warn
+      - name: order_date
+        description: "Order date parsed to DATE. NULL when blank, unparseable or in the future."
+      - name: order_status
+        description: "Standardised status: Completed, Returned, Cancelled, or Unknown when blank."
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Completed', 'Returned', 'Cancelled', 'Unknown']
+
+  - name: stg_order_items
+    description: "Cleaned order lines. One row per order_item_id. Bad quantities are cast to NULL or flagged, not dropped."
+    columns:
+      - name: order_item_id
+        description: "Primary key of the order line."
+        tests: [unique, not_null]
+      - name: order_id
+        description: "Order the line belongs to."
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+              config:
+                severity: warn
+      - name: product_id
+        description: "Product sold on the line."
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_products')
+                field: product_id
+              config:
+                severity: warn
+      - name: quantity
+        description: "Units sold as a number. NULL when blank or not numeric (for example 'two')."
+      - name: item_price
+        description: "Price per unit on the line, as a number. NULL when blank."
+      - name: is_valid_quantity
+        description: "TRUE when quantity is greater than zero."
+
+  - name: stg_payments
+    description: "Cleaned payments. One row per payment_id. Negative amounts are refunds."
+    columns:
+      - name: payment_id
+        description: "Primary key of the payment."
+        tests: [unique, not_null]
+      - name: order_id
+        description: "Order the payment belongs to."
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+              config:
+                severity: warn
+      - name: payment_method
+        description: "Standardised method: Credit Card, Debit Card, UPI, Net Banking, Cash on Delivery, Wallet, or Unknown."
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Credit Card', 'Debit Card', 'UPI', 'Net Banking', 'Cash on Delivery', 'Wallet', 'Unknown']
+      - name: payment_amount
+        description: "Amount as a number. Negative values are refunds. NULL when blank."
+      - name: payment_date
+        description: "Payment date parsed to DATE. NULL when blank or in the future."

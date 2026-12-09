@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: raw
+    description: "Untouched copies of the source CSV files, all columns VARCHAR, loaded with COPY INTO."
+    database: DBT_CAP
+    schema: RAW
+    # Source freshness (bonus): needs a load-timestamp column on the raw tables.
+    # Your raw tables have none yet. After reloading them with the audit columns
+    # (_loaded_at, see raw_layer_ddl_and_copy.sql), uncomment these lines and run `dbt source freshness`.
+    # loaded_at_field: _loaded_at
+    # freshness:
+    #   warn_after: {count: 24, period: hour}
+    #   error_after: {count: 48, period: hour}
+    tables:
+      - name: customers
+        description: "One row per customer record (contains duplicates)."
+      - name: products
+        description: "Product catalogue (contains duplicates and text prices)."
+      - name: orders
+        description: "Order headers (contains duplicates and status variants)."
+      - name: order_items
+        description: "Order lines (contains duplicates, bad quantities, orphan keys)."
+      - name: payments
+        description: "Payments and refunds (contains duplicates, text amounts, method variants)."

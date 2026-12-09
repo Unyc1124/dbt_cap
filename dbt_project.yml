@@ -1,0 +1,48 @@
+# NOTE: if your existing project/profile names differ from dbt_cap, keep yours
+# and only copy the vars, models, seeds and snapshots sections below
+# (the key under models:/seeds:/snapshots: must equal your project name).
+name: 'dbt_cap'
+version: '1.0.0'
+config-version: 2
+
+profile: 'dbt_cap'
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+# Jinja variables (override per run: dbt run --vars '{active_window_days: 30}')
+vars:
+  active_window_days: 90          # "active customer" = completed order in the last N days of data
+  currency_symbol: '₹'            # used by the format_currency macro
+  dim_date_start: '2023-01-01'    # first day in dim_date
+  dim_date_days: 1826             # number of days in dim_date (about 5 years)
+  audit_fail_threshold_pct: 0     # audit check fails when failed % is above this
+
+models:
+  dbt_cap:
+    staging:
+      +schema: STG                # DBT_CAP.STG
+      # environment-specific: views while developing, tables in prod
+      +materialized: "{{ 'table' if target.name == 'prod' else 'view' }}"
+    intermediate:
+      +schema: INT                # DBT_CAP.INT
+      +materialized: view
+    marts:
+      +schema: MARTS              # DBT_CAP.MARTS
+      +materialized: table
+    audit:
+      +schema: AUDIT              # DBT_CAP.AUDIT
+      +materialized: table
+
+seeds:
+  dbt_cap:
+    +schema: SEEDS                # DBT_CAP.SEEDS
+
+snapshots:
+  dbt_cap:
+    +target_schema: SNAPSHOTS     # DBT_CAP.SNAPSHOTS

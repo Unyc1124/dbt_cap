@@ -1,0 +1,53 @@
+version: 2
+
+exposures:
+  - name: sales_kpi_dashboard
+    label: "Sales KPI Dashboard"
+    type: dashboard
+    maturity: medium
+    url: "https://example.com/dashboards/sales-kpi"   # replace with the real BI link
+    description: "Executive dashboard showing revenue, average order value, monthly revenue and return rate."
+    depends_on:
+      - ref('kpi_sales_summary')
+      - ref('kpi_monthly_revenue')
+      - ref('mart_daily_sales')
+    owner:
+      name: "Analytics Engineering"
+      email: "analytics@example.com"
+
+  - name: customer_insights_report
+    label: "Customer Insights Report"
+    type: analysis
+    maturity: low
+    description: "Customer counts, repeat customers and customer lifetime value."
+    depends_on:
+      - ref('kpi_customers')
+      - ref('kpi_customer_lifetime_value')
+    owner:
+      name: "Analytics Engineering"
+      email: "analytics@example.com"
+
+  - name: product_performance_report
+    label: "Product Performance Report"
+    type: analysis
+    maturity: low
+    description: "Best sellers, product revenue and category growth."
+    depends_on:
+      - ref('kpi_product_revenue')
+      - ref('kpi_best_selling_product')
+      - ref('kpi_category_revenue')
+      - ref('kpi_category_growth')
+    owner:
+      name: "Analytics Engineering"
+      email: "analytics@example.com"
+
+  - name: data_quality_dashboard
+    label: "Data Quality Dashboard"
+    type: dashboard
+    maturity: medium
+    description: "Pass/Fail results for null, duplicate and referential integrity checks."
+    depends_on:
+      - ref('audit_data_quality')
+    owner:
+      name: "Analytics Engineering"
+      email: "analytics@example.com"
